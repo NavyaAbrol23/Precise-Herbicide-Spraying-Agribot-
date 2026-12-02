@@ -1,0 +1,115 @@
+# =====================================================================
+# KrishiRakshak – runtime configuration
+# Every physical / spray value below is a SIMULATION PLACEHOLDER unless you
+# replace it with a measured value. Nothing here drives real hardware.
+# Paths are relative to the project root (the folder containing this configs/).
+# =====================================================================
+
+camera:
+  source: 0                 # int = USB camera index, or a path to a video file
+  width: 1280
+  height: 720
+  fps: 30
+  fourcc: MJPG              # most USB cams only reach 720p@30 with MJPG; set "" to leave default
+  backend: dshow             # auto | dshow (Windows) | msmf (Windows) | v4l2 (Linux)
+  reconnect_delay_s: 2.0
+  max_reconnect_attempts: 0 # 0 = retry forever
+  loop_video: false         # loop video files (handy for demos)
+  video_realtime: true      # throttle video files to their native FPS
+
+segmenter:
+  weights: models/segmenter/best.pt   # produced by scripts/train_segmenter.py
+  imgsz: 1024               # must match (or be close to) the training imgsz
+  conf: 0.15
+  iou: 0.5
+  max_det: 50
+  half: true                # FP16 on CUDA (ignored on CPU)
+  tracker: bytetrack.yaml   # ultralytics built-in tracker config
+  # How each segmenter class name is treated. Names must match the trained model.
+  class_roles:
+    weed: weed
+    crop: crop
+    plant: plant            # class-agnostic model -> species decided by classifier only
+  min_mask_area_px: 150     # ignore specks
+
+classifier:
+  weights: models/classifier/mobilenet_v3_small_weeds.pth   # USER: copy your .pth here
+  class_names: models/classifier/class_names.json
+  # Preprocessing is IDENTICAL to legacy/agribot_ml_poc/train_mobilenet.py "val" transform:
+  #   Resize(256) -> CenterCrop(224) -> ToTensor -> Normalize(ImageNet mean/std), RGB.
+  # The only new step is HOW the plant crop is cut from the 1280x720 frame:
+  crop_margin: 1.15         # square crop side = max(box w,h) * margin (training photos framed one plant)
+  mask_background: false    # true = grey-out pixels outside the instance mask (training data had soil backgrounds -> keep false)
+  confidence_threshold: 0.30  # in-distribution: 95.2% of val images pass, 99.0% of those correct (from eval_results.json)
+  min_top2_margin: 0.0      # optional: require top1 - top2 >= this
+  track_smoothing: 0.6      # EMA weight of new probs when fusing per-track predictions (1.0 = no smoothing)
+
+localization:
+  mode: homography          # homography | nadir | none
+  calibration_file: configs/calibration.yaml   # written by scripts/calibrate_camera.py
+  # nadir mode only (camera pointing straight down):
+  nadir:
+    camera_height_cm: 50.0
+    horizontal_fov_deg: 70.0      # check your camera spec sheet
+    camera_x_cm: 0.0              # camera optical-axis ground point in ROBOT frame
+    camera_y_cm: 0.0
+    image_up_is_robot_forward: true
+  # Plant-height (parallax) correction: plant tops are closer to the camera than the
+  # ground plane, so ground projection over-estimates size by H/(H-h).
+  assumed_plant_height_cm: 0.0    # 0 = no correction
+  camera_height_cm: 50.0          # used by the parallax correction in homography mode
+  camera_ground_x_cm: 0.0         # robot-frame ground point directly below the camera
+  camera_ground_y_cm: 0.0
+
+robot:
+  # ROBOT FRAME: X = forward (direction of travel), Y = left, origin = your chosen reference
+  # point on the robot (use the same origin when you measure calibration points!).
+  speed_mps: 0.0            # 0 = stationary demo. Constant speed assumption (no odometry yet).
+
+nozzle:
+  x_cm: -20.0               # nozzle position in ROBOT frame (negative = behind reference point)
+  y_cm: 0.0
+  height_cm: 30.0
+  spray_pattern_width_cm: 15.0   # wetted band width at that height (measure it!)
+  flow_rate_l_per_min: 0.40      # SIMULATED placeholder – measure with a jug + stopwatch
+  valve_latency_s: 0.05          # SIMULATED placeholder
+
+spray:
+  enabled_at_start: true    # simulated spraying toggle (keyboard 's')
+  target_species: all       # "all" or a list, e.g. [PalmerAmaranth, Waterhemp]
+  min_track_hits: 2         # frames a track must be seen before a decision
+  uncertain_patience_hits: 4  # keep fusing views this long before declaring UNCERTAIN -> NO_SPRAY
+  min_target_area_cm2: 0.5
+  max_target_area_cm2: 2500
+  spray_margin_cm: 2.0      # extra band before/after the target along travel
+  cooldown_s: 0.5           # minimum gap between spray events
+  max_events_per_minute: 60
+  duplicate_radius_cm: 5.0  # never spray again within this radius of a sprayed point (robot-frame world coords)
+  # Spray zone: target must lie in this robot-frame window (calibrated) ...
+  zone_x_cm: [-200, 200]
+  zone_y_cm: [-50, 50]
+  # ... or, when uncalibrated, in this normalised image band (fractions of frame size).
+  zone_image_y_frac: [0.0, 1.0]
+  zone_image_x_frac: [0.0, 1.0]
+  uncalibrated_pulse_s: 0.20     # SIMULATED fixed pulse when no physical scale exists
+  # Spray delay = time between "weed confirmed" and "valve opens".
+  #   auto : robot moving + calibrated -> time for the weed to travel from its position to the nozzle
+  #          (distance / speed - half pulse - valve latency); otherwise fixed_delay_s
+  #   fixed: always fixed_delay_s (good for a stationary live demo)
+  delay_mode: auto
+  fixed_delay_s: 2.0
+  min_pulse_s: 0.05
+  max_pulse_s: 2.0
+  # Application-rate inputs. Leave null unless taken from a real PRODUCT LABEL /
+  # agronomist. Nothing here is a dosage recommendation.
+  carrier_volume_l_per_ha: null   # spray-mix volume per sprayed hectare (label value)
+  product_rate_per_ha: null       # product amount per hectare (label value)
+  product_rate_unit: "mL"         # unit of product_rate_per_ha
+  product_name: "NOT CONFIGURED"
+
+output:
+  print_events: true
+  log_dir: runs             # JSON-lines event log + recordings + screenshots
+  show_window: true
+  window_name: KrishiRakshak
+  display_scale: 1.0

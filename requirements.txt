@@ -1,0 +1,20 @@
+# KrishiRakshak – Python dependencies (Python 3.10 – 3.12 recommended; 3.11 is the safest choice)
+#
+# STEP 1 (do this FIRST, it is not in this file): install PyTorch WITH CUDA for the RTX 4060
+# from the selector at https://pytorch.org/get-started/locally/  e.g. for CUDA 12.8:
+#     pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+# Verify:  python -c "import torch;print(torch.__version__, torch.cuda.is_available())"   -> True
+# (If you `pip install -r requirements.txt` first, pip may pull a CPU-only torch.)
+#
+# STEP 2:  pip install -r requirements.txt
+#
+# Exact pins = versions this code was tested with. Ranges = libraries whose minor version does not matter.
+ultralytics==8.3.170        # YOLO11-seg training/inference, ByteTrack, SAM 2.1 (AGPL-3.0 licence)
+opencv-python==4.11.0.86    # camera capture + GUI windows (do NOT also install opencv-python-headless)
+numpy==1.26.4
+lap==0.5.14                 # needed by the ByteTrack tracker
+PyYAML>=6.0,<7
+Pillow>=10.0
+scikit-learn>=1.3           # classification metrics
+matplotlib>=3.7             # plots
+pytest>=7.0                 # unit tests

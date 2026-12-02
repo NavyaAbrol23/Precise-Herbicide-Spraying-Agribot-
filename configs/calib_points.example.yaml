@@ -1,0 +1,8 @@
+# Ground markers in the ROBOT frame (cm): X forward, Y left, same origin as nozzle.x_cm / y_cm.
+# Copy to configs/calib_points.yaml, replace with YOUR measured values, keep the click order.
+points:
+  - [30.0, 20.0]
+  - [30.0, -20.0]
+  - [60.0, -20.0]
+  - [60.0, 20.0]
+  - [45.0, 0.0]

@@ -4,7 +4,7 @@ Weed **detection and instance segmentation** on a **live camera** feed, built fo
 
 > **Spraying is simulated.** The system prints and logs `SPRAY_ON` / `NO_SPRAY` commands. No spray hardware is driven.
 
-The project is named **KrishiRakshak** in the source code. This repository currently holds the project overview only; the source code and model weights are not uploaded here yet.
+The project is named **KrishiRakshak** in the source code. Model weights and datasets are not included in this repository.
 
 ## Pipeline
 
@@ -97,7 +97,7 @@ Flow rate and valve latency are placeholder values. Product rates are left uncon
 
 ## Setup
 
-These steps apply to the project source folder. Python 3.11 is recommended.
+Run these from the repository root. Python 3.11 is recommended.
 
 ```powershell
 py -3.11 -m venv .venv
@@ -123,7 +123,16 @@ python -m pytest tests -q
 
 Main dependencies: Ultralytics (YOLO11, SAM 2.1, ByteTrack), PyTorch, OpenCV, NumPy, scikit-learn.
 
-## Project structure (source folder)
+### Model weights
+
+Before running the live camera, place the trained weights here:
+
+- `models/segmenter/best.pt` (produced by `scripts/train_segmenter.py`)
+- `models/classifier/mobilenet_v3_small_weeds.pth` (produced by `legacy/agribot_ml_poc/train_mobilenet.py`; set the folder paths at the top of the script first)
+
+More detail: [step-by-step guide](docs/PHASE_GUIDE.md), [dataset notes](docs/PHASE1-3_inspection_and_datasets.md), [final report](docs/FINAL_REPORT.md), [troubleshooting](TROUBLESHOOTING.md).
+
+## Project structure
 
 ```
 configs/                 runtime, demo and calibration settings
@@ -137,6 +146,9 @@ src/krishirakshak/
   spray_control/         decision and spray calculation
   visualization/         overlay and HUD
 tests/                   unit tests (26)
+docs/                    guide, dataset notes, final report
+models/                  place trained weights here
+legacy/                  original MobileNetV3 classifier scripts
 ```
 
 ## Limitations and next steps

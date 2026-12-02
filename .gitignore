@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+runs/*
+!runs/.gitkeep
+datasets/*
+!datasets/.gitkeep
+*.pt
+*.pth
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
